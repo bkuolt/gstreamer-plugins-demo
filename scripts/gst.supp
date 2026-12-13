@@ -1,0 +1,65 @@
+# Valgrind suppressions for GLib/GStreamer/OpenCV one-time static initialization.
+{
+   glib_type_register_static
+   Memcheck:Leak
+   match-leak-kinds: possible,reachable
+   ...
+   fun:g_type_register_*
+}
+{
+   glib_type_class_ref
+   Memcheck:Leak
+   match-leak-kinds: possible,reachable
+   ...
+   fun:g_type_class_ref
+}
+{
+   glib_quark_from_static_string
+   Memcheck:Leak
+   match-leak-kinds: possible,reachable
+   ...
+   fun:g_quark_*
+}
+{
+   gstreamer_init_registry
+   Memcheck:Leak
+   match-leak-kinds: possible,reachable
+   ...
+   fun:gst_init*
+}
+{
+   gstreamer_registry_scan
+   Memcheck:Leak
+   match-leak-kinds: possible,reachable
+   ...
+   fun:gst_registry_*
+}
+{
+   dlopen_init
+   Memcheck:Leak
+   match-leak-kinds: definite,possible,reachable
+   ...
+   fun:_dl_open
+}
+{
+   glib_dl_init_ctor
+   Memcheck:Leak
+   match-leak-kinds: definite,possible,reachable
+   ...
+   obj:*libglib-2.0.so*
+   fun:call_init*
+}
+{
+   gobject_init_ctor
+   Memcheck:Leak
+   match-leak-kinds: possible,reachable
+   ...
+   fun:gobject_init*
+}
+{
+   opencv_tls_init
+   Memcheck:Leak
+   match-leak-kinds: possible,reachable
+   ...
+   fun:*cv*TLSData*
+}

@@ -1,0 +1,44 @@
+/**
+ * @namespace gstcv
+ * @brief Core C++17 helpers, RAII wrappers, OpenCV frame utilities, and V4L2 control readers.
+ */
+
+/**
+ * @namespace cvcam
+ * @brief Standalone virtual camera application (CLI parser, pipeline helpers, and Qt6/QML studio).
+ */
+
+/**
+ * @defgroup gstcv_common Common Infrastructure
+ * @brief Zero-copy video frame wrappers, C++17 GStreamer RAII guards, @ref GstCvAnalysisMeta,
+ * locale-independent matrix parsing, and Linux V4L2 control helpers.
+ */
+
+/**
+ * @defgroup gstcv_plugins_core Core Analysis & Filter Elements
+ * @brief Core GStreamer elements: @c cvkernel, @c cvfocus, @c cvmotion, and @c cvoverlay.
+ */
+
+/**
+ * @defgroup gstcv_plugins_studio Studio, Optics, FX & Telemetry Elements
+ * @brief Extended GStreamer elements for studio lighting/privacy/chroma/PTZ, creative FX,
+ * optical distortion/EIS/LUT grading, and broadcast scopes.
+ */
+
+/**
+ * @defgroup gstcv_plugins_learning Learning Track A-C Filter Elements
+ * @brief Progressive OpenCV and GStreamer learning filters covering DFT, homography,
+ * clustering, template matching, integral images, planar YUV, caps transforms, metadata,
+ * buffer pools, temporal replay, events, navigation, and async workers.
+ */
+
+/**
+ * @defgroup gstcv_plugins_lab Lab Track D Advanced Elements
+ * @brief Standalone GStreamer elements beyond GstVideoFilter: GstPushSrc, GstVideoSink,
+ * GstVideoAggregator, raw GstElement splitter, and composite GstBin.
+ */
+
+/**
+ * @defgroup gstcv_app Standalone Virtual Camera Application (cvcam)
+ * @brief Decoupled Qt6/QML Studio UI and headless CLI application built without OpenCV linkage.
+ */
