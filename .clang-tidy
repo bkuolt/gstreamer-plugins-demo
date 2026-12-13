@@ -1,0 +1,22 @@
+Checks: >
+  -*,
+  bugprone-*,
+  modernize-*,
+  performance-*,
+  readability-redundant-*,
+  readability-braces-around-statements,
+  -modernize-use-trailing-return-type,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-branch-clone,
+  -modernize-avoid-c-arrays,
+  -modernize-use-nodiscard,
+  -performance-enum-size,
+  -readability-magic-numbers
+WarningsAsErrors: '*'
+HeaderFilterRegex: '^src/.*'
+FormatStyle: file
+CheckOptions:
+  - key: modernize-use-nullptr.NullMacros
+    value: 'NULL'

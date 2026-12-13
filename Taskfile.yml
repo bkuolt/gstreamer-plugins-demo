@@ -1,0 +1,222 @@
+version: '3'
+
+vars:
+  BUILD_TYPE: '{{.BUILD_TYPE | default "Release"}}'
+  BUILD_TYPE_LOWER: '{{.BUILD_TYPE | default "Release" | lower}}'
+  BUILD_DIR: '{{.ROOT_DIR}}/build/{{.BUILD_TYPE}}'
+  ASAN_DIR: '{{.ROOT_DIR}}/build/asan'
+  KERNEL: '{{.KERNEL | default "sharpen"}}'
+  DEVICE: '{{.DEVICE | default "/dev/video0"}}'
+  SINK_DEVICE: '{{.SINK_DEVICE | default "/dev/video10"}}'
+  SINK_FORMAT: '{{.SINK_FORMAT | default "YUY2"}}'
+
+env:
+  GST_PLUGIN_PATH: '{{.BUILD_DIR}}/plugins'
+
+tasks:
+  default:
+    desc: Build plugin suite + cvcam and inspect registered elements
+    cmds:
+      - task: build
+      - task: inspect
+
+  conan:
+    desc: Install dependencies via Conan (OpenCV core + imgproc; cached)
+    cmds:
+      - conan install . --build=missing -s build_type={{.BUILD_TYPE}}
+    sources:
+      - conanfile.py
+    generates:
+      - build/{{.BUILD_TYPE}}/generators/conan_toolchain.cmake
+
+  configure:
+    desc: Configure CMake using the Conan preset
+    deps: [conan]
+    cmds:
+      - cmake --preset conan-{{.BUILD_TYPE_LOWER}}
+    sources:
+      - CMakeLists.txt
+      - cmake/*.cmake
+      - Doxyfile.in
+      - build/{{.BUILD_TYPE}}/generators/conan_toolchain.cmake
+    generates:
+      - build/{{.BUILD_TYPE}}/CMakeCache.txt
+
+  build:
+    desc: Build cvcam, the 24-element libgstcv.so plugin suite, and test binaries
+    deps: [configure]
+    cmds:
+      - cmake --build --preset conan-{{.BUILD_TYPE_LOWER}}
+    sources:
+      - CMakeLists.txt
+      - cmake/*.cmake
+      - src/**/*.cpp
+      - src/**/*.hpp
+      - src/app/qml/**/*
+      - tests/**/*.cpp
+    generates:
+      - build/{{.BUILD_TYPE}}/cvcam
+      - build/{{.BUILD_TYPE}}/plugins/libgstcv.so
+
+  inspect:
+    desc: Inspect libgstcv.so (all 24 elements) and core element properties
+    deps: [build]
+    cmds:
+      - gst-inspect-1.0 {{.BUILD_DIR}}/plugins/libgstcv.so
+      - gst-inspect-1.0 cvkernel cvfocus cvmotion cvoverlay
+
+  test:unit:
+    desc: Run CTest unit, integration, headless CLI, and QML GUI smoke tests
+    deps: [build]
+    cmds:
+      - ctest --test-dir {{.BUILD_DIR}} --output-on-failure
+
+  test:
+    desc: Run full CTest suite plus headless GStreamer smoke pipelines
+    deps: [test:unit]
+    cmds:
+      - >
+        gst-launch-1.0 -e
+        videotestsrc num-buffers=15 !
+        video/x-raw,format=NV12,width=320,height=240 !
+        cvkernel kernel=edge !
+        fakesink
+      - >
+        gst-launch-1.0 -e
+        videotestsrc pattern=ball num-buffers=20 !
+        video/x-raw,format=BGR,width=640,height=480,framerate=30/1 !
+        cvkernel kernel={{.KERNEL}} !
+        cvfocus peaking=true !
+        cvmotion min-area=100 !
+        cvoverlay hud=true grid=true crosshair=true histogram=true title="SMOKE" !
+        fakesink
+
+  test:leaks:
+    desc: Run CTest with GST_TRACERS=leaks and G_DEBUG=fatal-criticals
+    deps: [build]
+    cmds:
+      - ./scripts/gst_leak_check.sh
+
+  test:asan:
+    desc: Build and run tests with AddressSanitizer + UndefinedBehaviorSanitizer
+    deps: [conan]
+    cmds:
+      - >
+        cmake -S . -B {{.ASAN_DIR}}
+        -DCMAKE_TOOLCHAIN_FILE={{.BUILD_DIR}}/generators/conan_toolchain.cmake
+        -DCMAKE_BUILD_TYPE={{.BUILD_TYPE}}
+        -DENABLE_SANITIZERS=ON
+        -DBUILD_DOCS=OFF
+      - cmake --build {{.ASAN_DIR}} -j
+      - >
+        GST_REGISTRY_FORK=no
+        ASAN_OPTIONS=detect_leaks=0:halt_on_error=1
+        UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
+        ctest --test-dir {{.ASAN_DIR}} --output-on-failure
+
+  test:valgrind:
+    desc: Run Valgrind memcheck on test_common with GLib/GStreamer suppressions
+    deps: [build]
+    cmds:
+      - ./scripts/gst_valgrind.sh {{.BUILD_DIR}}/test_common
+
+  format:
+    desc: Format all C++ sources and headers in-place with clang-format
+    cmds:
+      - ./scripts/format.sh
+
+  format:check:
+    desc: Verify C++ formatting with clang-format (zero diffs required)
+    cmds:
+      - ./scripts/format.sh --check
+
+  lint:
+    desc: Run clang-tidy and cppcheck static analysis on src/ and tests/
+    deps: [build]
+    cmds:
+      - ./scripts/lint.sh {{.BUILD_DIR}}
+
+  docs:
+    desc: Generate Doxygen HTML documentation (zero warnings enforced)
+    deps: [configure]
+    cmds:
+      - cmake --build --preset conan-{{.BUILD_TYPE_LOWER}} --target docs
+
+  profile:
+    desc: Benchmark pipeline latency, stats, and rusage via GST_TRACERS + gst-stats-1.0
+    deps: [build]
+    cmds:
+      - ./scripts/gst_profile.sh
+
+  dot:
+    desc: Export GStreamer pipeline DOT graphs and render SVGs in build/dots/
+    deps: [build]
+    cmds:
+      - ./scripts/gst_dot_graph.sh
+
+  run:
+    desc: Run live GStreamer preview pipeline with all 4 core elements
+    deps: [build]
+    cmds:
+      - >
+        gst-launch-1.0
+        videotestsrc pattern=ball !
+        video/x-raw,format=BGR,width=640,height=480,framerate=30/1 !
+        cvkernel kernel={{.KERNEL}} !
+        cvfocus peaking=true !
+        cvmotion min-area=100 !
+        cvoverlay hud=true grid=true histogram=true !
+        videoconvert !
+        autovideosink
+
+  pipeline:
+    desc: 'Run any custom gst-launch-1.0 pipeline with GST_PLUGIN_PATH set'
+    deps: [build]
+    cmds:
+      - gst-launch-1.0 {{.CLI_ARGS}}
+
+  app:gui:
+    desc: Launch CV Virtual Cam Studio (Qt6/QML GUI)
+    deps: [build]
+    cmds:
+      - ./build/{{.BUILD_TYPE}}/cvcam
+
+  app:devices:
+    desc: List accessible V4L2 camera and loopback devices
+    deps: [build]
+    cmds:
+      - ./build/{{.BUILD_TYPE}}/cvcam --list-devices
+
+  app:cam:
+    desc: Stream V4L2 camera to virtual camera device in headless mode
+    deps: [build]
+    cmds:
+      - >
+        ./build/{{.BUILD_TYPE}}/cvcam --headless
+        --input {{.DEVICE}}
+        --output {{.SINK_DEVICE}}
+        --sink-format {{.SINK_FORMAT}}
+        --kernel {{.KERNEL}}
+        --hud
+
+  app:test-cam:
+    desc: Stream videotestsrc ball pattern to virtual camera device in headless mode
+    deps: [build]
+    cmds:
+      - >
+        ./build/{{.BUILD_TYPE}}/cvcam --headless
+        --test-src ball
+        --output {{.SINK_DEVICE}}
+        --sink-format {{.SINK_FORMAT}}
+        --kernel {{.KERNEL}}
+        --peaking --motion --hud --grid
+
+  app:loopback-setup:
+    desc: Load and verify v4l2loopback (exclusive_caps=1) for MS Teams virtual camera
+    cmds:
+      - ./scripts/v4l2_setup.sh
+
+  clean:
+    desc: Remove build artifacts and generated CMake presets
+    cmds:
+      - rm -rf build CMakeUserPresets.json

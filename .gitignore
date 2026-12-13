@@ -1,0 +1,64 @@
+# Build directories & CMake artifacts
+build/
+cmake-build-*/
+out/
+CMakeFiles/
+CMakeCache.txt
+CMakeUserPresets.json
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+Makefile
+compile_commands.json
+
+# Conan & Taskfile state
+.task/
+conan.lock
+conanbuildinfo.*
+conaninfo.txt
+graph_info.json
+
+# Compiled binaries, libraries & Qt/QML generated artifacts
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.qm
+*.qmlc
+*.jsc
+*_autogen/
+moc_*.cpp
+qrc_*.cpp
+
+# Generated documentation, GStreamer graphs & profiling/debug logs
+docs/generated/
+*.dot
+/*.svg
+*.gsttrace
+*.log
+vgcore.*
+/core
+core.[0-9]*
+perf.data*
+*.gcda
+*.gcno
+*.gcov
+
+# Editor, IDE, language server & OS files
+.cache/
+.clangd/
+.vscode/
+.idea/
+*.user
+*.user.*
+*~
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Local planning & scratch documents
+*_PLAN.md
