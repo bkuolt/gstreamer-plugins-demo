@@ -1,0 +1,12 @@
+<RCC>
+    <qresource prefix="/CvCam/qml">
+        <file>Theme.qml</file>
+        <file>StudioSwitch.qml</file>
+        <file>StudioSlider.qml</file>
+        <file>StudioComboBox.qml</file>
+        <file>StudioButton.qml</file>
+        <file>DevicePanel.qml</file>
+        <file>PluginCard.qml</file>
+        <file>Main.qml</file>
+    </qresource>
+</RCC>
